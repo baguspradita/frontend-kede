@@ -1,0 +1,77 @@
+﻿Analyzing Kede - Grocery Mobile App...                          
+
+   info - Parameter 'key' could be a super parameter - lib\main.dart:35:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\main.dart:94:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\account\profile_screen.dart:6:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\account\user_screen.dart:10:9 - use_super_parameters
+warning - Unused import: 'package:uts_kelompok1/screens/home/home_screen.dart' - lib\screens\auth\create_account_screen.dart:4:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\auth\create_account_screen.dart:7:9 - use_super_parameters
+   info - Invalid use of a private type in a public API - lib\screens\auth\create_account_screen.dart:10:3 - library_private_types_in_public_api
+   info - Parameter 'key' could be a super parameter - lib\screens\auth\forgot_password_screen.dart:4:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\auth\signin_example_screen.dart:10:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\auth\signin_example_screen.dart:76:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\auth\signin_example_screen.dart:312:63 - deprecated_member_use
+warning - Unused import: 'package:uts_kelompok1/screens/home/home_screen.dart' - lib\screens\auth\signin_screen.dart:6:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\auth\signin_screen.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\cart\cart_screen.dart:8:9 - use_super_parameters
+   info - Invalid use of a private type in a public API - lib\screens\cart\cart_screen.dart:11:3 - library_private_types_in_public_api
+   info - Don't use 'BuildContext's across async gaps - lib\screens\cart\cart_screen.dart:50:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\cart\cart_screen.dart:60:28 - use_build_context_synchronously
+   info - Parameter 'key' could be a super parameter - lib\screens\cart\cart_screen.dart:296:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\cart\checkout_screen.dart:8:9 - use_super_parameters
+   info - Don't use 'BuildContext's across async gaps - lib\screens\cart\checkout_screen.dart:72:9 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\cart\checkout_screen.dart:83:28 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\cart\checkout_screen.dart:426:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\cart\checkout_screen.dart:435:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\cart\checkout_screen.dart:457:43 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\cart\checkout_screen.dart:533:11 - deprecated_member_use
+warning - Unused import: 'package:uts_kelompok1/screens/home/home_screen.dart' - lib\screens\catalog\categories_screen.dart:5:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\catalog\categories_screen.dart:8:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\categories_screen.dart:104:33 - deprecated_member_use
+warning - Unused import: '../../providers/category_provider.dart' - lib\screens\catalog\category_detail_screen.dart:7:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\catalog\category_detail_screen.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:122:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:134:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:146:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:163:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:178:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:213:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:361:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:422:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\category_detail_screen.dart:462:43 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\catalog\product_detail_screen.dart:13:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\product_detail_screen.dart:178:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\product_detail_screen.dart:361:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\product_detail_screen.dart:380:60 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\product_detail_screen.dart:411:66 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\screens\catalog\product_detail_screen.dart:426:66 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\catalog\product_detail_screen.dart:436:66 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\catalog\product_detail_screen.dart:660:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\chat\chat_screen.dart:11:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\chat\messages_screen.dart:6:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\examples\product_list_example_screen.dart:15:9 - use_super_parameters
+   info - Don't use 'BuildContext's across async gaps - lib\screens\examples\product_list_example_screen.dart:29:40 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\examples\product_list_example_screen.dart:285:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\home\home_screen.dart:17:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:94:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:370:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:402:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:467:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:507:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home\home_screen.dart:560:38 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\notifications\notification_screen.dart:4:9 - use_super_parameters
+warning - Unused import: 'package:uts_kelompok1/screens/auth/signin_screen.dart' - lib\screens\onboarding\onboarding_page_view.dart:2:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\onboarding\onboarding_page_view.dart:5:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\onboarding\onboarding_screen.dart:7:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\onboarding\welcome_screen.dart:7:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\reviews\write_review_screen.dart:4:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\screens\wishlist\wishlist_screen.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\wishlist\wishlist_screen.dart:98:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\wishlist\wishlist_screen.dart:138:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\wishlist\wishlist_screen.dart:139:38 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\wishlist\wishlist_screen.dart:152:41 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\bottom_nav_bar.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\bottom_nav_bar.dart:26:33 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\custom_bottom_nav_bar.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\custom_bottom_nav_bar.dart:20:33 - deprecated_member_use
+
