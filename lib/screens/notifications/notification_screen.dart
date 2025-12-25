@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/notification_service.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({Key? key}) : super(key: key);
@@ -8,37 +9,50 @@ class NotificationScreen extends StatefulWidget {
 }
 
 class _NotificationScreenState extends State<NotificationScreen> {
-  final List<Map<String, dynamic>> notifications = [
-    {
-      'title': 'Apply Success',
-      'message': 'You has apply an job in Queenify Group as UI Designer',
-      'time': '10h ago',
-      'isRead': false,
-      'hasGreenDot': true,
-    },
-    {
-      'title': 'Interview Calls',
-      'message': 'Congratulations! You have interview calls',
-      'time': '9h ago',
-      'isRead': false,
-      'hasGreenDot': false,
-    },
-    {
-      'title': 'Apply Success',
-      'message': 'You has apply an job in Queenify Group as UI Designer',
-      'time': '8h ago',
-      'isRead': false,
-      'hasGreenDot': true,
-    },
-    {
-      'title': 'Complete your profile',
-      'message':
-          'Please verify your profile information to continue using this app',
-      'time': '4h ago',
-      'isRead': false,
-      'hasGreenDot': true,
-    },
-  ];
+  List<dynamic> _notifications = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    final res = await NotificationService.getNotifications();
+    if (!mounted) return;
+    
+    setState(() {
+      _isLoading = false;
+      if (res['success'] == true) {
+        _notifications = res['data'] ?? [];
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res['message'] ?? 'Failed to load notifications')),
+        );
+      }
+    });
+  }
+
+  Future<void> _markAsRead(int id, int index) async {
+    // Optimistic update
+    setState(() {
+      _notifications[index]['is_read'] = true;
+    });
+
+    final res = await NotificationService.markAsRead(id);
+    if (!mounted) return;
+
+    if (res['success'] != true) {
+      // Revert if failed
+      setState(() {
+        _notifications[index]['is_read'] = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message'] ?? 'Failed to update')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,25 +91,30 @@ class _NotificationScreenState extends State<NotificationScreen> {
           child: Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
         ),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        itemCount: notifications.length,
-        itemBuilder: (context, index) {
-          final notification = notifications[index];
-          return _buildNotificationCard(
-            title: notification['title'],
-            message: notification['message'],
-            time: notification['time'],
-            isRead: notification['isRead'],
-            hasGreenDot: notification['hasGreenDot'],
-            onMarkAsRead: () {
-              setState(() {
-                notifications[index]['isRead'] = true;
-              });
-            },
-          );
-        },
-      ),
+      body: _isLoading 
+        ? const Center(child: CircularProgressIndicator(color: Color(0xFF39B54A)))
+        : _notifications.isEmpty 
+          ? const Center(child: Text("No notifications yet"))
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+              itemCount: _notifications.length,
+              itemBuilder: (context, index) {
+                final notification = _notifications[index];
+                final isRead = notification['is_read'] == true || notification['is_read'] == 1;
+                // Parse date simplistically or use a package if available. 
+                // For now just show the created_at string
+                final time = notification['created_at']?.toString() ?? '';
+
+                return _buildNotificationCard(
+                  title: notification['title'] ?? 'Notification',
+                  message: notification['message'] ?? '',
+                  time: time,
+                  isRead: isRead,
+                  hasGreenDot: !isRead,
+                  onMarkAsRead: () => _markAsRead(notification['id'], index),
+                );
+              },
+            ),
     );
   }
 

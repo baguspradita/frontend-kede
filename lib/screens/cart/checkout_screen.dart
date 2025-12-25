@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../services/order_service.dart';
 import '../../services/cart_service.dart';
+import '../../services/order_service.dart';
+import '../../services/auth_service.dart';
+import '../../services/address_service.dart';
 import '../../providers/cart_provider.dart';
+import '../../models/user_model.dart';
 
 enum PaymentMethod { cod, creditCard }
 
@@ -19,11 +22,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _saveShippingAddress = false;
   bool _savePaymentAddress = false;
   bool _placing = false;
+  bool _loadingUser = true;
 
-  final TextEditingController _fullNameController =
-      TextEditingController(text: 'Samuel Witwicky');
-  final TextEditingController _emailController =
-      TextEditingController(text: 'info@example.com');
+  final TextEditingController _fullNameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _zipController = TextEditingController();
   final TextEditingController _cityController = TextEditingController();
@@ -32,6 +34,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final TextEditingController _cardNumberController = TextEditingController();
   final TextEditingController _monthYearController = TextEditingController();
   final TextEditingController _cvvController = TextEditingController();
+  final TextEditingController _streetAddressController = TextEditingController();
   final TextEditingController _codAddressController = TextEditingController();
 
   String _shippingCountry = 'USA';
@@ -45,6 +48,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final res = await AuthService.getProfile();
+    if (res['success'] == true) {
+      final User user = res['data'];
+      if (!mounted) return;
+      setState(() {
+        _fullNameController.text = user.name;
+        _emailController.text = user.email;
+        _loadingUser = false;
+      });
+    } else {
+      if (!mounted) return;
+      setState(() => _loadingUser = false);
+    }
+  }
+
+  @override
   void dispose() {
     _fullNameController.dispose();
     _emailController.dispose();
@@ -55,6 +80,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _cardNumberController.dispose();
     _monthYearController.dispose();
     _cvvController.dispose();
+    _streetAddressController.dispose();
     _codAddressController.dispose();
     super.dispose();
   }
@@ -70,10 +96,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
+    if (_fullNameController.text.isEmpty ||
+        _streetAddressController.text.isEmpty ||
+        _cityController.text.isEmpty ||
+        _zipController.text.isEmpty ||
+        _phoneController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please fill in all shipping details')),
+      );
+      return;
+    }
+
     setState(() => _placing = true);
-    // Note: for now we default to address_id = 1 if none provided.
-    const int defaultAddressId = 1;
-    final paymentMethod = _selectedPaymentMethod == PaymentMethod.creditCard ? 'credit_card' : 'cod';
+
+    // 1. Create Address
+    final addressRes = await AddressService.createAddress(
+      label: 'Shipping Address',
+      recipientName: _fullNameController.text,
+      phone: _phoneController.text,
+      fullAddress: _streetAddressController.text,
+      city: _cityController.text,
+      province: _shippingCountry,
+      postalCode: _zipController.text,
+      isDefault: _saveShippingAddress,
+    );
+
+    if (addressRes['success'] != true) {
+      setState(() => _placing = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(addressRes['message'] ?? 'Failed to save address')),
+      );
+      return;
+    }
+
+    final int addressId = addressRes['data']['id'];
+    
+    // 2. Place Order
+    final paymentMethod = _selectedPaymentMethod == PaymentMethod.creditCard ? 'Credit Card' : 'COD';
     
     final items = cart.items.map((item) => {
       'product_id': item.product.id,
@@ -81,7 +141,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }).toList();
 
     final res = await OrderService.createOrder(
-      addressId: defaultAddressId, 
+      addressId: addressId, 
       paymentMethod: paymentMethod, 
       items: items,
       notes: null
@@ -242,6 +302,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildShippingStep() {
+    if (_loadingUser) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Center(
+          child: CircularProgressIndicator(color: Color(0xFF39B54A)),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -262,6 +330,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           controller: _phoneController,
           hint: 'Enter your phone number',
           keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 18),
+        _buildLabeledField(
+          label: 'Street Address',
+          controller: _streetAddressController,
+          hint: 'Enter your street address',
         ),
         const SizedBox(height: 18),
         Row(
@@ -384,10 +458,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             },
           ),
         ] else ...[
-          _buildLabeledField(
-            label: 'Address',
-            controller: _codAddressController,
-            hint: 'Address',
+          const Text(
+            'Payment will be made upon delivery.',
+             style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
           ),
           const SizedBox(height: 24),
         ],
