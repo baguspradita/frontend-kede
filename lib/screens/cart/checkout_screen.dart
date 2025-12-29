@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../services/address_service.dart';
 import '../../providers/cart_provider.dart';
 import '../../models/user_model.dart';
+import '../../models/cart_model.dart';
 
 enum PaymentMethod { cod, creditCard }
 
@@ -153,16 +154,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       // Clear cart locally (backend should already have created order)
       await cartProvider.clearCart();
       if (!mounted) return;
-      
+
+      final orderData = res['data'];
+      final orderId = orderData['id'];
+
       showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
           title: const Text('Order placed'),
-          content: const Text('Your order was placed successfully.'),
+          content: const Text('Your order was placed successfully. Would you like to write a review?'),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst), 
-              child: const Text('OK')
+              onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+              child: const Text('SKIP'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // Close dialog
+                Navigator.pushNamed(
+                  context,
+                  '/write-review',
+                  arguments: {'orderId': orderId, 'products': cart.items},
+                );
+              },
+              child: const Text('WRITE REVIEW'),
             ),
           ],
         ),

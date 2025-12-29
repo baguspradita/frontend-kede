@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../models/cart_model.dart';
+import '../../services/review_service.dart';
 
 class WriteReviewScreen extends StatefulWidget {
   const WriteReviewScreen({Key? key}) : super(key: key);
@@ -9,6 +11,71 @@ class WriteReviewScreen extends StatefulWidget {
 
 class _WriteReviewScreenState extends State<WriteReviewScreen> {
   double _rating = 3.0;
+  final TextEditingController _commentController = TextEditingController();
+  int? _orderId;
+  List<CartItem>? _products;
+  CartItem? _selectedProduct;
+  bool _submitting = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    if (args != null) {
+      _orderId = args['orderId'] as int?;
+      _products = args['products'] as List<CartItem>?;
+      if (_products != null && _products!.isNotEmpty) {
+        _selectedProduct = _products!.first;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitReview() async {
+    if (_orderId == null || _selectedProduct == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order information is missing')),
+      );
+      return;
+    }
+
+    setState(() => _submitting = true);
+
+    final res = await ReviewService.createReview(
+      orderId: _orderId!,
+      productId: _selectedProduct!.product.id,
+      rating: _rating.round(),
+      comment: _commentController.text.trim().isEmpty ? null : _commentController.text.trim(),
+    );
+
+    setState(() => _submitting = false);
+
+    if (res['success'] == true) {
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Review submitted'),
+          content: const Text('Thank you for your review!'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      final msg = res['message'] ?? 'Failed to submit review';
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +87,18 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            if (_selectedProduct != null) ...[
+              Text(
+                'Review: ${_selectedProduct!.product.name}',
+                style: const TextStyle(
+                  color: Color(0xFF111827),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+            ],
             const Text(
               'Rate this product',
               style: TextStyle(
@@ -63,6 +142,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             ),
             const SizedBox(height: 12),
             _buildReviewField(),
+            if (_products != null && _products!.length > 1) ...[
+              const SizedBox(height: 20),
+              _buildProductSelector(),
+            ],
           ],
         ),
       ),
@@ -76,13 +159,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           width: double.infinity,
           height: 56,
           child: ElevatedButton(
-            onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/home',
-                (route) => false,
-              );
-            },
+            onPressed: _submitting ? null : _submitReview,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF39B54A),
               foregroundColor: Colors.white,
@@ -95,7 +172,16 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
                 letterSpacing: 0.4,
               ),
             ),
-            child: const Text('SUBMIT REVIEW'),
+            child: _submitting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : const Text('SUBMIT REVIEW'),
           ),
         ),
       ),
@@ -174,6 +260,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   Widget _buildReviewField() {
     return TextField(
+      controller: _commentController,
       maxLines: 6,
       decoration: InputDecoration(
         hintText: 'Write your review here',
@@ -194,6 +281,52 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           borderSide: const BorderSide(color: Color(0xFF39B54A)),
         ),
       ),
+    );
+  }
+
+  Widget _buildProductSelector() {
+    if (_products == null || _products!.length <= 1) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Select product to review',
+          style: TextStyle(
+            color: Color(0xFF111827),
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE5E7EB)),
+          ),
+          child: DropdownButton<CartItem>(
+            value: _selectedProduct,
+            isExpanded: true,
+            underline: const SizedBox(),
+            items: _products!.map((product) {
+              return DropdownMenuItem<CartItem>(
+                value: product,
+                child: Text(
+                  product.product.name,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => _selectedProduct = value);
+              }
+            },
+          ),
+        ),
+      ],
     );
   }
 }

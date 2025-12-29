@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/product_model.dart';
+import '../../models/review_model.dart';
 import '../../providers/cart_provider.dart';
+import '../../services/review_service.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product? product; // Add real product model
@@ -30,30 +32,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late final PageController _pageController;
   late final List<String> _galleryImages;
   int _currentPage = 0;
+
+  // Review state
+  List<Review> _reviews = [];
+  bool _reviewsLoading = false;
+  String? _reviewsError;
+  bool _reviewsLoaded = false;
+
   static const String _loremParagraph =
       'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.';
   static const List<String> _discussionParagraphs = [
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus sed nisl ac enim porta consectetur. Suspendisse potenti. Proin non augue id ipsum molestie ornare. Integer viverra, urna vel posuere lacinia, tellus mi fermentum massa, a gravida leo lorem vitae nisl.',
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer dapibus porta risus, sit amet dignissim odio accumsan eget. Sed euismod, urna ut placerat varius, turpis tellus posuere lorem, non auctor justo ante et dui.',
     'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Praesent suscipit, dui eu maximus suscipit, risus libero tincidunt massa, et convallis mauris velit sit amet risus. Nulla facilisi. Maecenas sed dui vel orci bibendum gravida.',
-  ];
-  final List<Map<String, dynamic>> _reviews = const [
-    {
-      'name': 'James Logan',
-      'date': '27 August 2020',
-      'rating': 4.0,
-      'review':
-          'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla sagittis tellus ut turpis commodo.',
-      'avatar': 'https://i.pravatar.cc/150?img=12',
-    },
-    {
-      'name': 'Leo Tucker',
-      'date': '15 June 2020',
-      'rating': 4.0,
-      'review':
-          'Phasellus vel felis tellus. Mauris rutrum ligula nec dapibus feugiat. In vel dui ultricies, pulvinar nisl vitae, fringilla justo.',
-      'avatar': 'https://i.pravatar.cc/150?img=16',
-    },
   ];
 
   @override
@@ -66,12 +57,50 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       'https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80',
     ];
+
+    // Fetch reviews for the header display
+    if (widget.product != null) {
+      _fetchReviews();
+    }
   }
 
   @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchReviews() async {
+    if (widget.product == null || _reviewsLoaded) return;
+
+    setState(() {
+      _reviewsLoading = true;
+      _reviewsError = null;
+    });
+
+    try {
+      final response = await ReviewService.getProductReviews(widget.product!.id);
+
+      if (response['success'] == true) {
+        final reviewsData = response['data'] as List;
+        setState(() {
+          _reviews = reviewsData.map((json) => Review.fromJson(json)).toList();
+          _reviewsLoaded = true;
+        });
+      } else {
+        setState(() {
+          _reviewsError = response['message'] ?? 'Failed to load reviews';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _reviewsError = 'Network error: ${e.toString()}';
+      });
+    } finally {
+      setState(() {
+        _reviewsLoading = false;
+      });
+    }
   }
 
   @override
@@ -291,18 +320,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 size: 24,
                               ),
                               const SizedBox(width: 4),
-                              const Text(
-                                '4.5',
-                                style: TextStyle(
+                              Text(
+                                _calculateAverageRating().toStringAsFixed(1),
+                                style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF2C3E50),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              const Text(
-                                '(128 reviews)',
-                                style: TextStyle(
+                              Text(
+                                '(${_reviews.length} review${_reviews.length != 1 ? 's' : ''})',
+                                style: const TextStyle(
                                   fontSize: 14,
                                   color: Color(0xFF9E9E9E),
                                 ),
@@ -517,10 +546,63 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         );
       case 1:
+        if (_reviewsLoading) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        if (_reviewsError != null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Colors.red,
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _reviewsError!,
+                    style: const TextStyle(color: Colors.red),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _fetchReviews,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (_reviews.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Text(
+                'No reviews yet. Be the first to review this product!',
+                style: TextStyle(
+                  color: Color(0xFF9E9E9E),
+                  fontSize: 16,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+
         return Column(
           children: [
             for (final review in _reviews) ...[
-              _buildReviewItem(review),
+              _buildReviewItemFromModel(review),
               if (review != _reviews.last)
                 const Divider(
                   height: 28,
@@ -555,7 +637,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  Widget _buildReviewItem(Map<String, dynamic> review) {
+  Widget _buildReviewItemFromModel(Review review) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
@@ -563,21 +645,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(26),
-            child: Image.network(
-              review['avatar'] as String,
-              width: 52,
-              height: 52,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: 52,
-                  height: 52,
-                  color: Colors.grey.shade200,
-                  alignment: Alignment.center,
-                  child: const Icon(Icons.person, color: Color(0xFF9E9E9E)),
-                );
-              },
-            ),
+            child: review.user.profileImage != null
+                ? Image.network(
+                    review.user.profileImage!,
+                    width: 52,
+                    height: 52,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 52,
+                        height: 52,
+                        color: Colors.grey.shade200,
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.person, color: Color(0xFF9E9E9E)),
+                      );
+                    },
+                  )
+                : Container(
+                    width: 52,
+                    height: 52,
+                    color: Colors.grey.shade200,
+                    alignment: Alignment.center,
+                    child: Text(
+                      review.user.name.isNotEmpty ? review.user.name[0].toUpperCase() : '?',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF9E9E9E),
+                      ),
+                    ),
+                  ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -588,7 +685,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        review['name'] as String,
+                        review.user.name,
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -596,32 +693,94 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         ),
                       ),
                     ),
-                    _buildRatingStars(review['rating'] as double),
+                    _buildRatingStars(review.rating.toDouble()),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  review['date'] as String,
+                  _formatDate(review.createdAt),
                   style: const TextStyle(
                     fontSize: 12,
                     color: Color(0xFF9E9E9E),
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  review['review'] as String,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF757575),
-                    height: 1.6,
+                if (review.comment != null && review.comment!.isNotEmpty)
+                  Text(
+                    review.comment!,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF757575),
+                      height: 1.6,
+                    ),
                   ),
-                ),
+                if (review.images != null && review.images!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 80,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: review.images!.length,
+                      itemBuilder: (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              review.images![index],
+                              width: 80,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey.shade200,
+                                  alignment: Alignment.center,
+                                  child: const Icon(Icons.image, color: Color(0xFF9E9E9E)),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final difference = now.difference(date);
+
+    if (difference.inDays == 0) {
+      return 'Today';
+    } else if (difference.inDays == 1) {
+      return 'Yesterday';
+    } else if (difference.inDays < 7) {
+      return '${difference.inDays} days ago';
+    } else if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return '$weeks week${weeks > 1 ? 's' : ''} ago';
+    } else if (difference.inDays < 365) {
+      final months = (difference.inDays / 30).floor();
+      return '$months month${months > 1 ? 's' : ''} ago';
+    } else {
+      final years = (difference.inDays / 365).floor();
+      return '$years year${years > 1 ? 's' : ''} ago';
+    }
+  }
+
+  double _calculateAverageRating() {
+    if (_reviews.isEmpty) return 0.0;
+    final totalRating = _reviews.fold<int>(0, (sum, review) => sum + review.rating);
+    return totalRating / _reviews.length;
   }
 
   Widget _buildRatingStars(double rating) {
@@ -692,6 +851,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         setState(() {
           selectedTab = index;
         });
+        // Fetch reviews when review tab is selected
+        if (index == 1) {
+          _fetchReviews();
+        }
       },
       child: Column(
         children: [
