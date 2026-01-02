@@ -7,6 +7,7 @@ import '../../services/address_service.dart';
 import '../../providers/cart_provider.dart';
 import '../../models/user_model.dart';
 import '../../models/cart_model.dart';
+import 'cod_order_processing_screen.dart';
 
 enum PaymentMethod { cod, creditCard }
 
@@ -158,30 +159,44 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final orderData = res['data'];
       final orderId = orderData['id'];
 
-      showDialog<void>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text('Order placed'),
-          content: const Text('Your order was placed successfully. Would you like to write a review?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-              child: const Text('SKIP'),
+      // Check if COD payment method is selected
+      if (_selectedPaymentMethod == PaymentMethod.cod) {
+        // Navigate to COD processing screen with animation
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => CodOrderProcessingScreen(
+              orderData: orderData,
+              cartItems: cart.items,
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-                Navigator.pushNamed(
-                  context,
-                  '/write-review',
-                  arguments: {'orderId': orderId, 'products': cart.items},
-                );
-              },
-              child: const Text('WRITE REVIEW'),
-            ),
-          ],
-        ),
-      );
+          ),
+        );
+      } else {
+        // Show regular dialog for credit card
+        showDialog<void>(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('Order placed'),
+            content: const Text('Your order was placed successfully. Would you like to write a review?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                child: const Text('SKIP'),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop(); // Close dialog
+                  Navigator.pushNamed(
+                    context,
+                    '/write-review',
+                    arguments: {'orderId': orderId, 'products': cart.items},
+                  );
+                },
+                child: const Text('WRITE REVIEW'),
+              ),
+            ],
+          ),
+        );
+      }
     } else {
       final msg = res['message'] ?? 'Failed to place order';
       if (!mounted) return;
