@@ -102,6 +102,10 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 _buildDetailsSection(details),
+                const SizedBox(height: 24),
+                _buildAddressButton(context),
+                const SizedBox(height: 12),
+                _buildOrdersButton(context),
               ],
             ),
           ),
@@ -182,6 +186,41 @@ class ProfileScreen extends StatelessWidget {
             ),
           if (showDivider) const SizedBox(height: 12),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAddressButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: () {
+          Navigator.pushNamed(context, '/addresses');
+        },
+        icon: const Icon(Icons.location_on),
+        label: const Text('Manage Addresses'),
+        style: ElevatedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrdersButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: () {
+          Navigator.pushNamed(context, '/orders');
+        },
+        icon: const Icon(Icons.shopping_bag),
+        label: const Text('My Orders'),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFF6BBE3D),
+          side: const BorderSide(color: Color(0xFF6BBE3D), width: 2),
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
+        ),
       ),
     );
   }

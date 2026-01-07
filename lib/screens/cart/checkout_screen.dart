@@ -1,15 +1,32 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/cart_service.dart';
 import '../../services/order_service.dart';
+import '../../services/payment_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/address_service.dart';
 import '../../providers/cart_provider.dart';
 import '../../models/user_model.dart';
 import '../../models/cart_model.dart';
+import '../../models/address_model.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'cod_order_processing_screen.dart';
 
-enum PaymentMethod { cod, creditCard }
+enum PaymentMethod { cod, ipaymu }
+
+class _LifecycleObserver extends WidgetsBindingObserver {
+  final VoidCallback onResumed;
+
+  _LifecycleObserver({required this.onResumed});
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      onResumed();
+    }
+  }
+}
 
 class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({Key? key}) : super(key: key);
@@ -20,11 +37,18 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   int _currentStep = 0;
-  PaymentMethod _selectedPaymentMethod = PaymentMethod.creditCard;
+  PaymentMethod _selectedPaymentMethod = PaymentMethod.ipaymu;
   bool _saveShippingAddress = false;
   bool _savePaymentAddress = false;
   bool _placing = false;
   bool _loadingUser = true;
+  bool _loadingAddresses = true;
+  bool _useNewAddress = false;
+  List<Address> _savedAddresses = [];
+  Address? _selectedAddress;
+  Timer? _statusTimer;
+  int? _pendingPaymentOrderId;
+  bool _paidPopupShown = false;
 
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
@@ -52,7 +76,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(_LifecycleObserver(onResumed: _onAppResumed));
     _loadUserData();
+    _loadSavedAddresses();
+  }
+
+  void _onAppResumed() {
+    final orderId = _pendingPaymentOrderId;
+    if (orderId != null) {
+      _startPaymentStatusPolling(orderId);
+    }
   }
 
   Future<void> _loadUserData() async {
@@ -71,8 +104,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     }
   }
 
+  Future<void> _loadSavedAddresses() async {
+    setState(() => _loadingAddresses = true);
+    final res = await AddressService.getAddresses();
+    if (res['success'] == true && mounted) {
+      final addresses = res['data'] as List<Address>;
+      setState(() {
+        _savedAddresses = addresses;
+        // Auto-select default address if available
+        _selectedAddress = addresses.firstWhere(
+          (addr) => addr.isDefault,
+          orElse: () => addresses.isNotEmpty ? addresses.first : _selectedAddress!,
+        );
+        _loadingAddresses = false;
+      });
+    } else {
+      if (mounted) {
+        setState(() => _loadingAddresses = false);
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _statusTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(_LifecycleObserver(onResumed: _onAppResumed));
     _fullNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -98,44 +154,63 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-    if (_fullNameController.text.isEmpty ||
-        _streetAddressController.text.isEmpty ||
-        _cityController.text.isEmpty ||
-        _zipController.text.isEmpty ||
-        _phoneController.text.isEmpty) {
+    // Validate address selection or new address fields
+    if (!_useNewAddress && _selectedAddress == null && _savedAddresses.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please fill in all shipping details')),
+        const SnackBar(content: Text('Please select or add an address')),
       );
       return;
+    }
+
+    if (_useNewAddress || _selectedAddress == null) {
+      if (_fullNameController.text.isEmpty ||
+          _streetAddressController.text.isEmpty ||
+          _cityController.text.isEmpty ||
+          _zipController.text.isEmpty ||
+          _phoneController.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please fill in all shipping details')),
+        );
+        return;
+      }
     }
 
     setState(() => _placing = true);
 
-    // 1. Create Address
-    final addressRes = await AddressService.createAddress(
-      label: 'Shipping Address',
-      recipientName: _fullNameController.text,
-      phone: _phoneController.text,
-      fullAddress: _streetAddressController.text,
-      city: _cityController.text,
-      province: _shippingCountry,
-      postalCode: _zipController.text,
-      isDefault: _saveShippingAddress,
-    );
+    int addressId;
 
-    if (addressRes['success'] != true) {
-      setState(() => _placing = false);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(addressRes['message'] ?? 'Failed to save address')),
+    // 1. Use selected address or create new one
+    if (_useNewAddress || _selectedAddress == null) {
+      // Create new address
+      final addressRes = await AddressService.createAddress(
+        label: 'Shipping Address',
+        recipientName: _fullNameController.text,
+        phone: _phoneController.text,
+        fullAddress: _streetAddressController.text,
+        city: _cityController.text,
+        province: _shippingCountry,
+        postalCode: _zipController.text,
+        isDefault: _saveShippingAddress,
+        isSelected: true,
       );
-      return;
-    }
 
-    final int addressId = addressRes['data']['id'];
+      if (addressRes['success'] != true) {
+        setState(() => _placing = false);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(addressRes['message'] ?? 'Failed to save address')),
+        );
+        return;
+      }
+
+      addressId = addressRes['data']['id'];
+    } else {
+      // Use selected existing address
+      addressId = _selectedAddress!.id;
+    }
     
     // 2. Place Order
-    final paymentMethod = _selectedPaymentMethod == PaymentMethod.creditCard ? 'Credit Card' : 'COD';
+    final paymentMethod = _selectedPaymentMethod == PaymentMethod.ipaymu ? 'IPAYMU' : 'COD';
     
     final items = cart.items.map((item) => {
       'product_id': item.product.id,
@@ -159,9 +234,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final orderData = res['data'];
       final orderId = orderData['id'];
 
-      // Check if COD payment method is selected
       if (_selectedPaymentMethod == PaymentMethod.cod) {
-        // Navigate to COD processing screen with animation
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (context) => CodOrderProcessingScreen(
@@ -171,37 +244,86 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
         );
       } else {
-        // Show regular dialog for credit card
-        showDialog<void>(
-          context: context,
-          builder: (_) => AlertDialog(
-            title: const Text('Order placed'),
-            content: const Text('Your order was placed successfully. Would you like to write a review?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                child: const Text('SKIP'),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop(); // Close dialog
-                  Navigator.pushNamed(
-                    context,
-                    '/write-review',
-                    arguments: {'orderId': orderId, 'products': cart.items},
-                  );
-                },
-                child: const Text('WRITE REVIEW'),
-              ),
-            ],
-          ),
+        final payRes = await PaymentService.processPayment(
+          orderId: orderId,
+          paymentMethod: 'IPAYMU',
         );
+
+        if (payRes['success'] == true) {
+          final redirectUrl = payRes['data']['redirect_url'];
+          if (redirectUrl != null && redirectUrl.toString().isNotEmpty) {
+            final uri = Uri.parse(redirectUrl);
+            _pendingPaymentOrderId = orderId;
+            _paidPopupShown = false;
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Redirecting to iPaymu payment...')),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Payment link not available')),
+            );
+          }
+        } else {
+          final msg = payRes['message'] ?? 'Failed to start payment';
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+        }
       }
     } else {
       final msg = res['message'] ?? 'Failed to place order';
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
+  }
+
+  void _startPaymentStatusPolling(int orderId) {
+    _statusTimer?.cancel();
+    int attempts = 0;
+
+    _statusTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      attempts++;
+      final statusRes = await PaymentService.fetchStatus(orderId: orderId);
+
+      if (!mounted) return;
+
+      if (statusRes['success'] == true) {
+        final data = statusRes['data'] as Map<String, dynamic>?;
+        final paymentStatus = data?['payment_status']?.toString().toLowerCase();
+
+        if (paymentStatus == 'paid') {
+          timer.cancel();
+          _pendingPaymentOrderId = null;
+          if (!_paidPopupShown) {
+            _paidPopupShown = true;
+            if (!mounted) return;
+            showDialog<void>(
+              context: context,
+              barrierDismissible: true,
+              builder: (_) => AlertDialog(
+                title: const Text('Paid successfully'),
+                content: const Text('Your payment has been confirmed.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
+            );
+          }
+        } else if (paymentStatus == 'failed' || paymentStatus == 'cancelled') {
+          timer.cancel();
+          _pendingPaymentOrderId = null;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment was not completed.')),
+          );
+        }
+      }
+
+      if (attempts >= 60) {
+        timer.cancel();
+      }
+    });
   }
 
   @override
@@ -332,7 +454,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildShippingStep() {
-    if (_loadingUser) {
+    if (_loadingUser || _loadingAddresses) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 20),
         child: Center(
@@ -343,6 +465,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Saved addresses section
+        if (_savedAddresses.isNotEmpty && !_useNewAddress) ...[
+          const Text(
+            'Select Saved Address',
+            style: TextStyle(
+              color: Color(0xFF111827),
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ..._savedAddresses.map((addr) => _buildAddressCard(addr)),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () {
+              setState(() => _useNewAddress = true);
+            },
+            icon: const Icon(Icons.add),
+            label: const Text('Use New Address'),
+          ),
+          const SizedBox(height: 18),
+        ] else ...[
         _buildLabeledField(
           label: 'Full Name',
           controller: _fullNameController,
@@ -398,19 +542,127 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           },
         ),
         const SizedBox(height: 12),
+        if (_savedAddresses.isNotEmpty && _useNewAddress)
+          TextButton.icon(
+            onPressed: () {
+              setState(() => _useNewAddress = false);
+            },
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Back to Saved Addresses'),
+          ),
+        const SizedBox(height: 8),
         _buildSaveAddressCheckbox(
           value: _saveShippingAddress,
           onChanged: (value) {
             setState(() => _saveShippingAddress = value ?? false);
           },
         ),
+        ],
       ],
     );
   }
 
+  Widget _buildAddressCard(Address addr) {
+    final isSelected = _selectedAddress?.id == addr.id;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isSelected ? const Color(0xFF39B54A) : const Color(0xFFE5E7EB),
+          width: isSelected ? 2 : 1,
+        ),
+      ),
+      child: InkWell(
+        onTap: () {
+          setState(() => _selectedAddress = addr);
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          addr.label,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                        if (addr.isDefault) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF39B54A),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'Default',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${addr.recipientName} • ${addr.phone}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      addr.fullAddress,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF64748B),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '${addr.city}, ${addr.province} ${addr.postalCode}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Radio<int>(
+                value: addr.id,
+                groupValue: _selectedAddress?.id,
+                onChanged: (val) {
+                  setState(() => _selectedAddress = addr);
+                },
+                activeColor: const Color(0xFF39B54A),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPaymentStep() {
-    final bool useCreditCard =
-        _selectedPaymentMethod == PaymentMethod.creditCard;
+    final bool useIpaymu = _selectedPaymentMethod == PaymentMethod.ipaymu;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -418,75 +670,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           children: [
             Expanded(child: _buildPaymentChip(PaymentMethod.cod, 'COD')),
             const SizedBox(width: 12),
-            Expanded(
-                child:
-                    _buildPaymentChip(PaymentMethod.creditCard, 'Credit Card')),
+            Expanded(child: _buildPaymentChip(PaymentMethod.ipaymu, 'iPaymu')),
           ],
         ),
         const SizedBox(height: 24),
-        if (useCreditCard) ...[
-          SizedBox(
-            height: 170,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 2,
-              separatorBuilder: (_, __) => const SizedBox(width: 16),
-              itemBuilder: (context, index) {
-                final bool isPrimary = index == 0;
-                return _buildCreditCardPreview(isPrimary: isPrimary);
-              },
+        if (useIpaymu) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF6BBE3D).withOpacity(0.2)),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bayar dengan iPaymu (VA/E-wallet)',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2C3E50),
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Setelah konfirmasi, kamu akan diarahkan ke halaman pembayaran iPaymu sandbox untuk menyelesaikan transaksi.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF4B5563),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 26),
-          _buildLabeledField(
-            label: 'Card Holder Name',
-            controller: _cardHolderController,
-            hint: 'Enter here',
-          ),
-          const SizedBox(height: 18),
-          _buildLabeledField(
-            label: 'Card Number',
-            controller: _cardNumberController,
-            hint: '1234 5678 9101 1121',
-            keyboardType: TextInputType.number,
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _buildLabeledField(
-                  label: 'Month/Year',
-                  controller: _monthYearController,
-                  hint: 'Enter here',
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildLabeledField(
-                  label: 'CVV',
-                  controller: _cvvController,
-                  hint: 'Enter here',
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _buildDropdownField(
-            label: 'Country',
-            value: _paymentCountry,
-            hint: 'Choose your country',
-            onChanged: (value) {
-              setState(() => _paymentCountry = value);
-            },
-          ),
-          const SizedBox(height: 12),
-          _buildSaveAddressCheckbox(
-            value: _savePaymentAddress,
-            onChanged: (value) {
-              setState(() => _savePaymentAddress = value ?? false);
-            },
-          ),
+          const SizedBox(height: 24),
         ] else ...[
           const Text(
             'Payment will be made upon delivery.',

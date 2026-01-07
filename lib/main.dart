@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:uts_kelompok1/screens/auth/create_account_screen.dart';
 import 'package:uts_kelompok1/screens/auth/signin_screen.dart';
 import 'package:uts_kelompok1/screens/account/profile_screen.dart';
+import 'package:uts_kelompok1/screens/account/address_list_screen.dart';
+import 'package:uts_kelompok1/screens/account/add_address_screen.dart';
+import 'package:uts_kelompok1/screens/account/order_list_screen.dart';
 import 'package:uts_kelompok1/screens/cart/cart_screen.dart';
 import 'package:uts_kelompok1/screens/cart/checkout_screen.dart';
 import 'package:uts_kelompok1/screens/home/home_screen.dart';
@@ -47,6 +50,9 @@ class MyApp extends StatelessWidget {
         '/create-account': (context) => const CreateAccountScreen(),
         '/home': (context) => const HomeScreen(),
         '/profile': (context) => const ProfileScreen(),
+        '/addresses': (context) => const AddressListScreen(),
+        '/add-address': (context) => const AddAddressScreen(),
+        '/orders': (context) => const OrderListScreen(),
         '/cart': (context) => const CartScreen(),
         '/checkout': (context) => const CheckoutScreen(),
         '/write-review': (context) => const WriteReviewScreen(),
