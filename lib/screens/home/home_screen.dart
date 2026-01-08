@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/wishlist_provider.dart';
 import 'package:uts_kelompok1/screens/catalog/categories_screen.dart';
 import 'package:uts_kelompok1/screens/catalog/category_detail_screen.dart';
 import 'package:uts_kelompok1/screens/catalog/product_detail_screen.dart';
@@ -8,6 +9,7 @@ import 'package:uts_kelompok1/screens/notifications/notification_screen.dart';
 import 'package:uts_kelompok1/widgets/bottom_nav_bar.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -302,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         final product = products[index];
                         return _buildProductCard(
                           product.name,
-                          '\$${product.price.toStringAsFixed(1)}',
+                          CurrencyFormatter.rupiah(product.price),
                           product.images.isNotEmpty ? product.images.first : '',
                           product.isFavorite ?? false,
                           product: product,
@@ -485,6 +487,7 @@ class _HomeScreenState extends State<HomeScreen> {
       String name, String price, String imageUrl, bool isFavorite, {Product? product}) {
     return GestureDetector(
       onTap: () {
+        final priceValue = product?.price ?? CurrencyFormatter.parseToDouble(price);
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -492,6 +495,7 @@ class _HomeScreenState extends State<HomeScreen> {
               product: product,
               productName: name,
               price: price,
+              priceValue: priceValue,
               imageUrl: imageUrl,
               category: 'FRUITS',
             ),
@@ -590,19 +594,48 @@ class _HomeScreenState extends State<HomeScreen> {
               Positioned(
                 top: 12,
                 left: 12,
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isFavorite ? Icons.favorite : Icons.favorite_border,
-                    color: isFavorite
-                        ? const Color(0xFFFF5252)
-                        : const Color(0xFF9E9E9E),
-                    size: 18,
+                child: GestureDetector(
+                  onTap: () async {
+                    if (product == null) return;
+                    
+                    final wishlistProvider = Provider.of<WishlistProvider>(context, listen: false);
+                    final success = await wishlistProvider.toggleWishlist(product);
+                    
+                    if (success && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            wishlistProvider.isInWishlist(product.id)
+                                ? 'Added to wishlist'
+                                : 'Removed from wishlist',
+                          ),
+                          duration: const Duration(seconds: 2),
+                          backgroundColor: const Color(0xFF39B54A),
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Consumer<WishlistProvider>(
+                      builder: (context, wishlistProvider, child) {
+                        final isInWishlist = product != null 
+                            ? wishlistProvider.isInWishlist(product.id)
+                            : isFavorite;
+                        return Icon(
+                          isInWishlist ? Icons.favorite : Icons.favorite_border,
+                          color: isInWishlist
+                              ? const Color(0xFFFF5252)
+                              : const Color(0xFF9E9E9E),
+                          size: 18,
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),

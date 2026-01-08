@@ -163,31 +163,59 @@ class BottomNavBar extends StatelessWidget {
       return;
     }
 
+    // Pop to home first if not already there, then navigate
+    if (currentIndex != 0 && index != 0) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+
     switch (index) {
       case 0:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
+        // Home - pop to first screen
+        Navigator.of(context).popUntil((route) => route.isFirst);
         break;
       case 1:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const CategoriesScreen()),
-        );
+        if (currentIndex == 0) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const CategoriesScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const CategoriesScreen()),
+          );
+        }
         break;
       case 2:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const CartScreen()),
-        );
+        if (currentIndex == 0) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const CartScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const CartScreen()),
+          );
+        }
         break;
       case 3:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const WishlistScreen()),
-        );
+        if (currentIndex == 0) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const WishlistScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const WishlistScreen()),
+          );
+        }
         break;
       case 4:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const UserScreen()),
-        );
+        if (currentIndex == 0) {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (context) => const UserScreen()),
+          );
+        } else {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const UserScreen()),
+          );
+        }
         break;
     }
   }

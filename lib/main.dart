@@ -17,6 +17,7 @@ import 'package:uts_kelompok1/providers/auth_provider.dart';
 import 'package:uts_kelompok1/providers/product_provider.dart';
 import 'package:uts_kelompok1/providers/cart_provider.dart';
 import 'package:uts_kelompok1/providers/category_provider.dart';
+import 'package:uts_kelompok1/providers/wishlist_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => CategoryProvider()),
+        ChangeNotifierProvider(create: (_) => WishlistProvider()),
       ],
       child: const MyApp(),
     ),

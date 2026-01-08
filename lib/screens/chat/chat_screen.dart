@@ -214,7 +214,7 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.only(left: 18, top: 8, bottom: 8),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          onTap: () => Navigator.of(context).pop(),
+          onTap: () => Navigator.pop(context),
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,

@@ -5,6 +5,7 @@ import 'package:uts_kelompok1/widgets/bottom_nav_bar.dart';
 import '../../models/cart_model.dart';
 import '../../services/cart_service.dart';
 import '../../providers/cart_provider.dart';
+import '../../utils/currency_formatter.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({Key? key}) : super(key: key);
@@ -169,7 +170,7 @@ class _CartScreenState extends State<CartScreen> {
               Row(
                 children: [
                   Text(
-                    '\$${(item.subtotal).toStringAsFixed(2)}',
+                    CurrencyFormatter.rupiah(item.subtotal),
                     style: const TextStyle(
                       color: Color(0xFF28B463),
                       fontSize: 16,
@@ -271,7 +272,7 @@ class _CartScreenState extends State<CartScreen> {
               ),
               alignment: Alignment.center,
               child: Text(
-                '\$${price.toStringAsFixed(2)}',
+                CurrencyFormatter.rupiah(price),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 13,

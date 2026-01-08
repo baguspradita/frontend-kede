@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/order_model.dart';
+import '../../models/cart_model.dart';
+import '../../models/product_model.dart';
 import '../../services/order_service.dart';
 import 'package:intl/intl.dart';
 
@@ -86,6 +88,37 @@ class _OrderListScreenState extends State<OrderListScreen> {
         }
       }
     }
+  }
+
+  Future<void> _navigateToReview(Order order) async {
+    final List<CartItem> products = order.items.map((item) {
+      return CartItem(
+        id: item.id,
+        // Since OrderItem ID is different from Product ID, we map relevant fields.
+        // WriteReviewScreen uses product.id (which should be the product model ID), 
+        // and product.name.
+        // Creating a dummy Product model with essential info.
+        product: Product(
+          id: item.productId,
+          name: item.productName,
+          description: '', 
+          price: item.price,
+          stock: 0,
+          images: [],
+        ),
+        quantity: item.quantity,
+        subtotal: item.subtotal,
+      );
+    }).toList();
+
+    await Navigator.pushNamed(
+      context,
+      '/write-review',
+      arguments: {'orderId': order.id, 'products': products},
+    );
+    
+    // Refresh orders after potentially completing the review (which might change status)
+    _loadOrders();
   }
 
   Color _getStatusColor(String status) {
@@ -328,6 +361,24 @@ class _OrderListScreenState extends State<OrderListScreen> {
                   ),
                 ),
                 child: const Text('Cancel Order'),
+              ),
+            ),
+          ],
+          if (order.orderStatus.toLowerCase() == 'shipped') ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => _navigateToReview(order),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF6BBE3D),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text('Confirm Received & Review'),
               ),
             ),
           ],

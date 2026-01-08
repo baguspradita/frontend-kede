@@ -185,25 +185,30 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ),
           const SizedBox(height: 16),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.access_time,
-                    size: 16,
-                    color: Color(0xFF9CA3AF),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    time,
-                    style: const TextStyle(
-                      fontSize: 13,
+              Expanded(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time,
+                      size: 16,
                       color: Color(0xFF9CA3AF),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        time,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: onMarkAsRead,
                 child: Text(

@@ -109,13 +109,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final res = await AddressService.getAddresses();
     if (res['success'] == true && mounted) {
       final addresses = res['data'] as List<Address>;
+      final bool hasAddresses = addresses.isNotEmpty;
+      final Address? defaultAddress = hasAddresses
+          ? addresses.firstWhere(
+              (addr) => addr.isDefault,
+              orElse: () => addresses.first,
+            )
+          : null;
       setState(() {
         _savedAddresses = addresses;
-        // Auto-select default address if available
-        _selectedAddress = addresses.firstWhere(
-          (addr) => addr.isDefault,
-          orElse: () => addresses.isNotEmpty ? addresses.first : _selectedAddress!,
-        );
+        if (!hasAddresses) {
+          // If there are no saved addresses, show the new-address form.
+          _useNewAddress = true;
+          _selectedAddress = null;
+        } else {
+          // Only auto-select when user is using saved addresses.
+          if (!_useNewAddress) {
+            _selectedAddress = defaultAddress;
+          }
+        }
         _loadingAddresses = false;
       });
     } else {
@@ -360,7 +372,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         padding: const EdgeInsets.only(left: 18, top: 8, bottom: 8),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          onTap: () => Navigator.of(context).pop(),
+          onTap: () => Navigator.pop(context),
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -795,7 +807,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 children: [
                   const SizedBox(height: 8),
                   const Text(
-                    '\$45,662',
+                    'Rp 45.662',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 20,

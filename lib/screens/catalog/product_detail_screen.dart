@@ -3,12 +3,15 @@ import 'package:provider/provider.dart';
 import '../../models/product_model.dart';
 import '../../models/review_model.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/wishlist_provider.dart';
 import '../../services/review_service.dart';
+import '../../utils/currency_formatter.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product? product; // Add real product model
   final String productName;
   final String price;
+  final double? priceValue;
   final String imageUrl;
   final String category;
 
@@ -17,6 +20,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.product,
     required this.productName,
     required this.price,
+    this.priceValue,
     required this.imageUrl,
     this.category = 'FRUITS',
   }) : super(key: key);
@@ -61,6 +65,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     // Fetch reviews for the header display
     if (widget.product != null) {
       _fetchReviews();
+      // Check if product is in wishlist
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final wishlistProvider = Provider.of<WishlistProvider>(context, listen: false);
+        setState(() {
+          isFavorite = wishlistProvider.isInWishlist(widget.product!.id);
+        });
+      });
     }
   }
 
@@ -105,8 +116,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalPrice =
-        (double.parse(widget.price.substring(1)) * quantity).toStringAsFixed(1);
+    final basePrice = widget.priceValue ?? CurrencyFormatter.parseToDouble(widget.price);
+    final totalPrice = basePrice * quantity;
+    final displayPrice = CurrencyFormatter.rupiah(basePrice);
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -260,7 +272,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                widget.price,
+                                displayPrice,
                                 style: const TextStyle(
                                   fontSize: 32,
                                   fontWeight: FontWeight.w700,
@@ -418,10 +430,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           color: Colors.white,
                           size: 28,
                         ),
-                        onPressed: () {
+                        onPressed: () async {
+                          if (widget.product == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Product information not available'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                            return;
+                          }
+
+                          final wishlistProvider = Provider.of<WishlistProvider>(context, listen: false);
                           setState(() {
                             isFavorite = !isFavorite;
                           });
+
+                          final success = await wishlistProvider.toggleWishlist(widget.product!);
+                          
+                          if (success && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  isFavorite ? 'Added to wishlist' : 'Removed from wishlist',
+                                ),
+                                duration: const Duration(seconds: 2),
+                                backgroundColor: const Color(0xFF39B54A),
+                              ),
+                            );
+                          } else if (!success && context.mounted) {
+                            // Rollback UI state on failure
+                            setState(() {
+                              isFavorite = !isFavorite;
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  wishlistProvider.errorMessage ?? 'Failed to update wishlist',
+                                ),
+                                duration: const Duration(seconds: 2),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
                         },
                       ),
                     ),
@@ -498,7 +549,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
-                                              '\$$totalPrice',
+                                              CurrencyFormatter.rupiah(totalPrice),
                                               style: const TextStyle(
                                                 fontSize: 14,
                                                 fontWeight: FontWeight.w600,

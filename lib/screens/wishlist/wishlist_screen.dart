@@ -1,42 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:uts_kelompok1/screens/catalog/product_detail_screen.dart';
 import 'package:uts_kelompok1/widgets/bottom_nav_bar.dart';
+import '../../utils/currency_formatter.dart';
+import '../../providers/wishlist_provider.dart';
 
-class WishlistScreen extends StatelessWidget {
+class WishlistScreen extends StatefulWidget {
   const WishlistScreen({Key? key}) : super(key: key);
 
-  final List<WishlistItem> wishlistItems = const [
-    WishlistItem(
-      'Avocado',
-      6.7,
-      'https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=600&q=80',
-    ),
-    WishlistItem(
-      'Broccoli',
-      8.7,
-      'https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=600&q=80',
-    ),
-    WishlistItem(
-      'Tomatoes',
-      4.9,
-      'https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=600&q=80',
-    ),
-    WishlistItem(
-      'Grapes',
-      7.2,
-      'https://images.unsplash.com/photo-1514539079130-25950c84af65?auto=format&fit=crop&w=600&q=80',
-    ),
-    WishlistItem(
-      'Blueberries',
-      6.5,
-      'https://images.unsplash.com/photo-1473283147055-e39c51463929?auto=format&fit=crop&w=600&q=80',
-    ),
-    WishlistItem(
-      'Mushroom',
-      7.2,
-      'https://images.unsplash.com/photo-1572782132197-79d85a8d16de?auto=format&fit=crop&w=600&q=80',
-    ),
-  ];
+  @override
+  State<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+class _WishlistScreenState extends State<WishlistScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Load wishlist when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Provider.of<WishlistProvider>(context, listen: false).loadWishlist();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,40 +36,117 @@ class WishlistScreen extends StatelessWidget {
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF2C3E50)),
-          onPressed: () => Navigator.pop(context),
+        leading: InkWell(
+          onTap: () => Navigator.pop(context),
+          child: const Icon(Icons.arrow_back, color: Color(0xFF2C3E50)),
         ),
       ),
       backgroundColor: Colors.white,
-      body: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.75,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-        ),
-        itemCount: wishlistItems.length,
-        itemBuilder: (context, index) {
-          return _buildWishlistItem(context, wishlistItems[index]);
+      body: Consumer<WishlistProvider>(
+        builder: (context, wishlistProvider, child) {
+          if (wishlistProvider.isLoading) {
+            return const Center(
+              child: CircularProgressIndicator(
+                color: Color(0xFF39B54A),
+              ),
+            );
+          }
+
+          if (wishlistProvider.errorMessage != null) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    wishlistProvider.errorMessage ?? 'An error occurred',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 16,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      wishlistProvider.clearError();
+                      wishlistProvider.loadWishlist();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF39B54A),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 12,
+                      ),
+                    ),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (wishlistProvider.wishlistItems.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.favorite_border,
+                    size: 64,
+                    color: Colors.grey.shade400,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Your wishlist is empty',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 0.75,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+            ),
+            itemCount: wishlistProvider.wishlistItems.length,
+            itemBuilder: (context, index) {
+              final product = wishlistProvider.wishlistItems[index];
+              return _buildWishlistItem(context, product, wishlistProvider);
+            },
+          );
         },
       ),
       bottomNavigationBar: const BottomNavBar(currentIndex: 3),
     );
   }
 
-  Widget _buildWishlistItem(BuildContext context, WishlistItem item) {
+  Widget _buildWishlistItem(BuildContext context, product, WishlistProvider wishlistProvider) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => ProductDetailScreen(
-              productName: item.name,
-              price: '\$${item.price.toStringAsFixed(1)}',
-              imageUrl: item.imageUrl,
-              category: 'FRUITS',
+              product: product,
+              productName: product.name,
+              price: CurrencyFormatter.rupiah(product.price),
+              priceValue: product.price,
+              imageUrl: product.images.isNotEmpty ? product.images[0] : '',
+              category: product.category?.name ?? 'PRODUCTS',
             ),
           ),
         );
@@ -107,7 +168,7 @@ class WishlistScreen extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: Image.network(
-                  item.imageUrl,
+                  product.images.isNotEmpty ? product.images[0] : '',
                   fit: BoxFit.cover,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
@@ -145,17 +206,39 @@ class WishlistScreen extends StatelessWidget {
               Positioned(
                 top: 12,
                 left: 12,
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.85),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.favorite,
-                    color: Color(0xFFFF4D8D),
-                    size: 18,
+                child: GestureDetector(
+                  onTap: () async {
+                    final success = await wishlistProvider.removeFromWishlist(product.id);
+                    if (success && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Removed from wishlist'),
+                          duration: Duration(seconds: 2),
+                          backgroundColor: Color(0xFF39B54A),
+                        ),
+                      );
+                    } else if (!success && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(wishlistProvider.errorMessage ?? 'Failed to remove'),
+                          duration: const Duration(seconds: 2),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.85),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.favorite,
+                      color: Color(0xFFFF4D8D),
+                      size: 18,
+                    ),
                   ),
                 ),
               ),
@@ -167,7 +250,7 @@ class WishlistScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.name,
+                      product.name,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -176,7 +259,7 @@ class WishlistScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '\$${item.price.toStringAsFixed(1)}',
+                      CurrencyFormatter.rupiah(product.price),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 14,
@@ -191,13 +274,4 @@ class WishlistScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class WishlistItem {
-  final String name;
-  final double price;
-  final String imageUrl;
-
-  const WishlistItem(this.name, this.price, this.imageUrl);
-}
+  }}

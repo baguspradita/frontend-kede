@@ -22,22 +22,14 @@ class AppEnvironment {
   
   // Development URLs
   static String get _developmentUrl {
-    if (kIsWeb) {
-      return 'http://localhost:8000/api/'; // Web
-    }
-    
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8000/api/'; // Android Emulator
-    }
-    
-    return 'http://127.0.0.1:8000/api/'; // iOS Simulator/Desktop
+    return 'http://192.168.18.7:8000/api/';
   }
   
   // Staging URL
-  static const String _stagingUrl = 'https://staging-api.example.com/api/';
+  static const String _stagingUrl = 'http://192.168.18.7:8000/api/';
   
   // Production URL
-  static const String _productionUrl = 'https://api.example.com/api/';
+  static const String _productionUrl = 'http://192.168.18.7:8000/api/';
   
   // Debug mode
   static bool get isDebug => kDebugMode;

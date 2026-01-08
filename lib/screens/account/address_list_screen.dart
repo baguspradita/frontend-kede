@@ -13,6 +13,7 @@ class _AddressListScreenState extends State<AddressListScreen> {
   List<Address> _addresses = [];
   bool _loading = true;
   Set<int> _selectedIds = {};
+  bool _autoOpenedAddForm = false;
 
   @override
   void initState() {
@@ -32,6 +33,17 @@ class _AddressListScreenState extends State<AddressListScreen> {
             .toSet();
         _loading = false;
       });
+
+      // If user has no addresses, immediately show the add-address form.
+      // Guarded to avoid repeatedly navigating.
+      if (_addresses.isEmpty && !_autoOpenedAddForm && mounted) {
+        _autoOpenedAddForm = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Navigator.pushNamed(context, '/add-address')
+              .then((_) => _loadAddresses());
+        });
+      }
     } else {
       if (mounted) {
         setState(() => _loading = false);

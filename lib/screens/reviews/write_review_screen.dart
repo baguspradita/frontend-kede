@@ -82,7 +82,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FBF9),
       appBar: _buildAppBar(context),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -109,7 +109,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             ),
             const SizedBox(height: 10),
             const Text(
-              'Lorem ipsum dolor in amet, consectetur adipiscing elit, sed do eiusmod',
+              'Jangan lupa berikan rating dan ulasan Anda untuk membantu kami meningkatkan kualitas produk dan layanan kami.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Color(0xFF6B7280),
@@ -198,7 +198,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         padding: const EdgeInsets.only(left: 18, top: 8, bottom: 8),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          onTap: () => Navigator.of(context).pop(),
+          onTap: () => Navigator.pop(context),
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white,

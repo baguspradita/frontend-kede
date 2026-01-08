@@ -5,6 +5,7 @@ import 'package:uts_kelompok1/screens/catalog/categories_screen.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/category_provider.dart';
+import '../../utils/currency_formatter.dart';
 
 class CategoryDetailScreen extends StatefulWidget {
   final String categoryName;
@@ -29,42 +30,42 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   final List<Map<String, dynamic>> products = [
     {
       'name': 'Strawberry',
-      'price': '\$6.7',
+      'price': 'Rp 6.700',
       'imageUrl':
           'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400&h=400&fit=crop',
       'isFavorite': true,
     },
     {
       'name': 'Blueberry',
-      'price': '\$8.7',
+      'price': 'Rp 8.700',
       'imageUrl':
           'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=400&h=400&fit=crop',
       'isFavorite': false,
     },
     {
       'name': 'Banana',
-      'price': '\$4.9',
+      'price': 'Rp 4.900',
       'imageUrl':
           'https://images.unsplash.com/photo-1685504445355-0e7bdf90d415?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=764',
       'isFavorite': true,
     },
     {
       'name': 'Apple',
-      'price': '\$7.2',
+      'price': 'Rp 7.200',
       'imageUrl':
           'https://images.unsplash.com/photo-1576402187878-974f70c890a5?auto=format&fit=crop&w=600&q=80',
       'isFavorite': false,
     },
     {
       'name': 'Orange',
-      'price': '\$5.2',
+      'price': 'Rp 5.200',
       'imageUrl':
           'https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=600&q=80',
       'isFavorite': true,
     },
     {
       'name': 'Watermelon',
-      'price': '\$9.3',
+      'price': 'Rp 9.300',
       'imageUrl':
           'https://images.unsplash.com/photo-1514539079130-25950c84af65?auto=format&fit=crop&w=600&q=80',
       'isFavorite': false,
@@ -345,7 +346,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             builder: (context) => ProductDetailScreen(
               product: product,
               productName: product.name,
-              price: '\$${product.price.toStringAsFixed(1)}',
+              price: CurrencyFormatter.rupiah(product.price),
+              priceValue: product.price,
               imageUrl: imageUrl,
               category: widget.categoryName.toUpperCase(),
             ),
@@ -437,7 +439,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '\$${product.price.toStringAsFixed(1)}',
+                        CurrencyFormatter.rupiah(product.price),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
